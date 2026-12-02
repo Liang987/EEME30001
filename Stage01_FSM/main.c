@@ -3,6 +3,7 @@
 #include "device.h"
 #include "driverlib.h"
 #include "config.h"
+#include "timebase.h"
 
 #define SERIAL_BAUD 9600UL
 #define PWM_PIN 0U
@@ -20,6 +21,8 @@ static volatile State state = STATE_IDLE;
 static volatile uint32_t transitionCount = 0U;
 static ControllerConfig config = { PROFILE_CONSTANT, 50U, RATE_SLOW };
 static ConfigField selectedField = FIELD_DUTY;
+static uint32_t runStartedMs;
+static uint32_t lastRunMs;
 
 static void writeText(const char *text)
 {
@@ -90,6 +93,20 @@ static void initOutputs(void)
     GPIO_setDirectionMode(PWM_PIN, GPIO_DIR_MODE_OUT);
 }
 
+static void showDiagnostics(void)
+{
+    const uint32_t now = timebaseNowMs();
+    writeText("DIAGNOSTIC ");
+    writeConfig();
+    writeText(" transitions=");
+    writeUnsigned(transitionCount);
+    writeText(" uptime_ms=");
+    writeUnsigned(now);
+    writeText(" last_run_ms=");
+    writeUnsigned(lastRunMs);
+    writeText("\r\n");
+}
+
 static void showState(void)
 {
     switch (state)
@@ -108,17 +125,22 @@ static void showState(void)
             writeText("RUN\r\n");
             break;
         case STATE_DIAGNOSTIC:
-            writeText("DIAGNOSTIC ");
-            writeConfig();
-            writeText(" transitions=");
-            writeUnsigned(transitionCount);
-            writeText("\r\n");
+            showDiagnostics();
             break;
     }
 }
 
 static void enterState(State nextState)
 {
+    if (nextState == STATE_RUN)
+    {
+        runStartedMs = timebaseNowMs();
+    }
+    else if (state == STATE_RUN)
+    {
+        /* Unsigned subtraction also handles one wrap during this Run. */
+        lastRunMs = timebaseNowMs() - runStartedMs;
+    }
     state = nextState;
     if (state == STATE_CONFIGURATION)
     {
@@ -179,10 +201,14 @@ void main(void)
 {
     Device_init();
     Device_initGPIO();
+    Interrupt_initModule();
+    Interrupt_initVectorTable();
     initOutputs();
     initSerial();
+    timebaseInit();
+    EINT;
 
-    writeText("\r\nV1 | n: next state | ?: status | Config: p field, + value\r\n");
+    writeText("\r\nV2 | n: next state | ?: status | Config: p field, + value\r\n");
     enterState(STATE_IDLE);
 
     for (;;)
