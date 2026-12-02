@@ -1,0 +1,143 @@
+#include <stdint.h>
+
+#include "device.h"
+#include "driverlib.h"
+
+#define SERIAL_BAUD 9600UL
+#define PWM_PIN 0U
+
+typedef enum
+{
+    STATE_IDLE,
+    STATE_CONFIGURATION,
+    STATE_RUN,
+    STATE_DIAGNOSTIC
+} State;
+
+// These two variables can also be inspected in CCS Expressions.
+static volatile State state = STATE_IDLE;
+static volatile uint32_t transitionCount = 0U;
+
+static void writeText(const char *text)
+{
+    while (*text != '\0')
+    {
+        SCI_writeCharBlockingFIFO(SCIA_BASE, (uint16_t)*text);
+        ++text;
+    }
+}
+
+static void initSerial(void)
+{
+    GPIO_setPinConfig(DEVICE_GPIO_CFG_SCIRXDA);
+    GPIO_setDirectionMode(DEVICE_GPIO_PIN_SCIRXDA, GPIO_DIR_MODE_IN);
+    GPIO_setPadConfig(DEVICE_GPIO_PIN_SCIRXDA, GPIO_PIN_TYPE_STD);
+    GPIO_setQualificationMode(DEVICE_GPIO_PIN_SCIRXDA, GPIO_QUAL_ASYNC);
+
+    GPIO_setPinConfig(DEVICE_GPIO_CFG_SCITXDA);
+    GPIO_setDirectionMode(DEVICE_GPIO_PIN_SCITXDA, GPIO_DIR_MODE_OUT);
+    GPIO_setPadConfig(DEVICE_GPIO_PIN_SCITXDA, GPIO_PIN_TYPE_STD);
+
+    SCI_performSoftwareReset(SCIA_BASE);
+    SCI_setConfig(SCIA_BASE, DEVICE_LSPCLK_FREQ, SERIAL_BAUD,
+                  SCI_CONFIG_WLEN_8 | SCI_CONFIG_STOP_ONE | SCI_CONFIG_PAR_NONE);
+    SCI_resetChannels(SCIA_BASE);
+    SCI_resetRxFIFO(SCIA_BASE);
+    SCI_resetTxFIFO(SCIA_BASE);
+    SCI_clearInterruptStatus(SCIA_BASE, SCI_INT_TXFF | SCI_INT_RXFF);
+    SCI_enableFIFO(SCIA_BASE);
+    SCI_enableModule(SCIA_BASE);
+    SCI_performSoftwareReset(SCIA_BASE);
+}
+
+static void initOutputs(void)
+{
+    GPIO_setPinConfig(DEVICE_GPIO_CFG_LED1);
+    GPIO_setPadConfig(DEVICE_GPIO_PIN_LED1, GPIO_PIN_TYPE_STD);
+    GPIO_writePin(DEVICE_GPIO_PIN_LED1, 1U);
+    GPIO_setDirectionMode(DEVICE_GPIO_PIN_LED1, GPIO_DIR_MODE_OUT);
+
+    // GPIO0 will become ePWM1A in a later lesson. Start it at logic low.
+    GPIO_setPinConfig(GPIO_0_GPIO0);
+    GPIO_setPadConfig(PWM_PIN, GPIO_PIN_TYPE_STD);
+    GPIO_writePin(PWM_PIN, 0U);
+    GPIO_setDirectionMode(PWM_PIN, GPIO_DIR_MODE_OUT);
+}
+
+static void showState(void)
+{
+    switch (state)
+    {
+        case STATE_IDLE:
+            writeText("IDLE\r\n");
+            break;
+        case STATE_CONFIGURATION:
+            writeText("CONFIGURATION\r\n");
+            break;
+        case STATE_RUN:
+            writeText("RUN\r\n");
+            break;
+        case STATE_DIAGNOSTIC:
+            writeText("DIAGNOSTIC\r\n");
+            break;
+    }
+}
+
+static void enterState(State nextState)
+{
+    state = nextState;
+
+    // LD10 is active-low on the LaunchPad.
+    GPIO_writePin(DEVICE_GPIO_PIN_LED1, state == STATE_IDLE ? 0U : 1U);
+    showState();
+}
+
+static void handleCommand(uint16_t command)
+{
+    if (command == '?')
+    {
+        showState();
+        return;
+    }
+
+    if (command != 'n')
+    {
+        return;
+    }
+
+    ++transitionCount;
+    switch (state)
+    {
+        case STATE_IDLE:
+            enterState(STATE_CONFIGURATION);
+            break;
+        case STATE_CONFIGURATION:
+            enterState(STATE_RUN);
+            break;
+        case STATE_RUN:
+            enterState(STATE_DIAGNOSTIC);
+            break;
+        case STATE_DIAGNOSTIC:
+            enterState(STATE_IDLE);
+            break;
+    }
+}
+
+void main(void)
+{
+    Device_init();
+    Device_initGPIO();
+    initOutputs();
+    initSerial();
+
+    writeText("\r\nStage 01 | n: next state | ?: show state\r\n");
+    enterState(STATE_IDLE);
+
+    for (;;)
+    {
+        if (SCI_getRxFIFOStatus(SCIA_BASE) != SCI_FIFO_RX0)
+        {
+            handleCommand(SCI_readCharNonBlocking(SCIA_BASE));
+        }
+    }
+}

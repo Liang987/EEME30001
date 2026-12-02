@@ -1,0 +1,23 @@
+# Publish only CCS stage projects at the repository root.
+/*
+!/.gitignore
+!/Stage[0-9][0-9]_*/
+
+# Keep reports, notes and evidence local, including inside stage folders.
+evidence/
+*.md
+*.docx
+*.pdf
+*.log
+*.png
+*.jpg
+*.jpeg
+
+# CCS generated build output and per-workspace debugger state
+CPU1_RAM/
+CPU1_FLASH/
+Debug/
+Release/
+.metadata/
+.launches/
+.settings/org.eclipse.cdt.debug.core.prefs
