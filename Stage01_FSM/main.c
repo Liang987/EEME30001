@@ -2,6 +2,7 @@
 
 #include "device.h"
 #include "driverlib.h"
+#include "config.h"
 
 #define SERIAL_BAUD 9600UL
 #define PWM_PIN 0U
@@ -17,6 +18,8 @@ typedef enum
 // These two variables can also be inspected in CCS Expressions.
 static volatile State state = STATE_IDLE;
 static volatile uint32_t transitionCount = 0U;
+static ControllerConfig config = { PROFILE_CONSTANT, 50U, RATE_SLOW };
+static ConfigField selectedField = FIELD_DUTY;
 
 static void writeText(const char *text)
 {
@@ -25,6 +28,29 @@ static void writeText(const char *text)
         SCI_writeCharBlockingFIFO(SCIA_BASE, (uint16_t)*text);
         ++text;
     }
+}
+
+static void writeUnsigned(uint32_t value)
+{
+    char digits[11];
+    char *next = &digits[10];
+    *next = '\0';
+    do
+    {
+        *--next = (char)('0' + value % 10U);
+        value /= 10U;
+    } while (value != 0U);
+    writeText(next);
+}
+
+static void writeConfig(void)
+{
+    writeText("profile=");
+    writeText(profileName(config.profile));
+    writeText(" duty=");
+    writeUnsigned(config.dutyPercent);
+    writeText("% rate=");
+    writeText(rateName(config.rate));
 }
 
 static void initSerial(void)
@@ -72,13 +98,21 @@ static void showState(void)
             writeText("IDLE\r\n");
             break;
         case STATE_CONFIGURATION:
-            writeText("CONFIGURATION\r\n");
+            writeText("CONFIGURATION field=");
+            writeText(configFieldName(selectedField));
+            writeText(" | ");
+            writeConfig();
+            writeText("\r\n");
             break;
         case STATE_RUN:
             writeText("RUN\r\n");
             break;
         case STATE_DIAGNOSTIC:
-            writeText("DIAGNOSTIC\r\n");
+            writeText("DIAGNOSTIC ");
+            writeConfig();
+            writeText(" transitions=");
+            writeUnsigned(transitionCount);
+            writeText("\r\n");
             break;
     }
 }
@@ -86,6 +120,10 @@ static void showState(void)
 static void enterState(State nextState)
 {
     state = nextState;
+    if (state == STATE_CONFIGURATION)
+    {
+        selectedField = FIELD_DUTY;
+    }
 
     // LD10 is active-low on the LaunchPad.
     GPIO_writePin(DEVICE_GPIO_PIN_LED1, state == STATE_IDLE ? 0U : 1U);
@@ -96,6 +134,20 @@ static void handleCommand(uint16_t command)
 {
     if (command == '?')
     {
+        showState();
+        return;
+    }
+
+    if (state == STATE_CONFIGURATION && (command == 'p' || command == '+'))
+    {
+        if (command == 'p')
+        {
+            selectedField = nextConfigField(selectedField);
+        }
+        else
+        {
+            advanceConfigValue(&config, selectedField);
+        }
         showState();
         return;
     }
@@ -130,7 +182,7 @@ void main(void)
     initOutputs();
     initSerial();
 
-    writeText("\r\nStage 01 | n: next state | ?: show state\r\n");
+    writeText("\r\nV1 | n: next state | ?: status | Config: p field, + value\r\n");
     enterState(STATE_IDLE);
 
     for (;;)
