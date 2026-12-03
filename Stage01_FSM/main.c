@@ -7,6 +7,7 @@
 #include "pwm_output.h"
 
 #define SERIAL_BAUD 9600UL
+#define UPDATE_MARKER_GPIO 2U
 
 typedef enum
 {
@@ -27,6 +28,8 @@ static uint32_t lastPhaseMs;
 static uint16_t phase;
 static uint16_t phaseCount;
 static uint16_t stepMs;
+static uint32_t skippedRunUpdates;
+static uint32_t runQueries;
 
 static void writeText(const char *text)
 {
@@ -90,6 +93,9 @@ static void initOutputs(void)
     GPIO_writePin(DEVICE_GPIO_PIN_LED1, 1U);
     GPIO_setDirectionMode(DEVICE_GPIO_PIN_LED1, GPIO_DIR_MODE_OUT);
 
+    GPIO_setPinConfig(GPIO_2_GPIO2);
+    GPIO_writePin(UPDATE_MARKER_GPIO, 0U);
+    GPIO_setDirectionMode(UPDATE_MARKER_GPIO, GPIO_DIR_MODE_OUT);
     pwmOutputInit();
 }
 
@@ -121,6 +127,9 @@ static void serviceProfile(void)
         lastPhaseMs += steps * stepMs;
         phase = (uint16_t)((phase + steps) % phaseCount);
         pwmOutputSetDutyPermille(phaseDutyPermille());
+        /* Each edge marks one completed update to the PWM shadow registers. */
+        GPIO_togglePin(UPDATE_MARKER_GPIO);
+        skippedRunUpdates += steps - 1U;
     }
 }
 
@@ -135,6 +144,10 @@ static void showDiagnostics(void)
     writeUnsigned(now);
     writeText(" last_run_ms=");
     writeUnsigned(lastRunMs);
+    writeText(" skipped_updates=");
+    writeUnsigned(skippedRunUpdates);
+    writeText(" run_queries=");
+    writeUnsigned(runQueries);
     writeText("\r\n");
 }
 
@@ -168,6 +181,9 @@ static void enterState(State nextState)
         static const uint16_t cycleMs[] = {2000U, 1000U, 500U};
         runStartedMs = timebaseNowMs();
         lastPhaseMs = runStartedMs;
+        skippedRunUpdates = 0U;
+        runQueries = 0U;
+        GPIO_writePin(UPDATE_MARKER_GPIO, 0U);
         phase = 0U;
         phaseCount = config.profile == PROFILE_CONSTANT ? 2U : 100U;
         stepMs = cycleMs[config.rate] / phaseCount;
@@ -194,6 +210,8 @@ static void handleCommand(uint16_t command)
 {
     if (command == '?')
     {
+        if (state == STATE_RUN)
+            ++runQueries;
         showState();
         return;
     }
@@ -246,7 +264,7 @@ void main(void)
     timebaseInit();
     EINT;
 
-    writeText("\r\nV4 | n: next state | ?: status | Config: p field, + value\r\n");
+    writeText("\r\nV5 | n: next state | ?: status | Config: p field, + value\r\n");
     enterState(STATE_IDLE);
 
     for (;;)
