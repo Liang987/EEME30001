@@ -4,9 +4,9 @@
 #include "driverlib.h"
 #include "config.h"
 #include "timebase.h"
+#include "pwm_output.h"
 
 #define SERIAL_BAUD 9600UL
-#define PWM_PIN 0U
 
 typedef enum
 {
@@ -23,6 +23,9 @@ static ControllerConfig config = { PROFILE_CONSTANT, 50U, RATE_SLOW };
 static ConfigField selectedField = FIELD_DUTY;
 static uint32_t runStartedMs;
 static uint32_t lastRunMs;
+static uint32_t lastPhaseMs;
+static uint16_t halfCycleMs;
+static bool lightOn;
 
 static void writeText(const char *text)
 {
@@ -86,11 +89,23 @@ static void initOutputs(void)
     GPIO_writePin(DEVICE_GPIO_PIN_LED1, 1U);
     GPIO_setDirectionMode(DEVICE_GPIO_PIN_LED1, GPIO_DIR_MODE_OUT);
 
-    // GPIO0 will become ePWM1A in a later lesson. Start it at logic low.
-    GPIO_setPinConfig(GPIO_0_GPIO0);
-    GPIO_setPadConfig(PWM_PIN, GPIO_PIN_TYPE_STD);
-    GPIO_writePin(PWM_PIN, 0U);
-    GPIO_setDirectionMode(PWM_PIN, GPIO_DIR_MODE_OUT);
+    pwmOutputInit();
+}
+
+static void serviceConstantProfile(void)
+{
+    const uint32_t elapsed = timebaseNowMs() - lastPhaseMs;
+    if (elapsed >= halfCycleMs)
+    {
+        /* Keep the original phase even if a serial reply delays this update. */
+        const uint32_t halfCycles = elapsed / halfCycleMs;
+        lastPhaseMs += halfCycles * halfCycleMs;
+        if ((halfCycles & 1UL) != 0UL)
+        {
+            lightOn = !lightOn;
+            pwmOutputSetDuty(lightOn ? config.dutyPercent : 0U);
+        }
+    }
 }
 
 static void showDiagnostics(void)
@@ -134,10 +149,19 @@ static void enterState(State nextState)
 {
     if (nextState == STATE_RUN)
     {
+        static const uint16_t halfCyclesMs[] = {1000U, 500U, 250U};
         runStartedMs = timebaseNowMs();
+        if (config.profile == PROFILE_CONSTANT)
+        {
+            lastPhaseMs = runStartedMs;
+            halfCycleMs = halfCyclesMs[config.rate];
+            lightOn = true;
+            pwmOutputEnable(config.dutyPercent);
+        }
     }
     else if (state == STATE_RUN)
     {
+        pwmOutputDisable();
         /* Unsigned subtraction also handles one wrap during this Run. */
         lastRunMs = timebaseNowMs() - runStartedMs;
     }
@@ -208,11 +232,15 @@ void main(void)
     timebaseInit();
     EINT;
 
-    writeText("\r\nV2 | n: next state | ?: status | Config: p field, + value\r\n");
+    writeText("\r\nV3 | n: next state | ?: status | Config: p field, + value\r\n");
     enterState(STATE_IDLE);
 
     for (;;)
     {
+        if (state == STATE_RUN && config.profile == PROFILE_CONSTANT)
+        {
+            serviceConstantProfile();
+        }
         if (SCI_getRxFIFOStatus(SCIA_BASE) != SCI_FIFO_RX0)
         {
             handleCommand(SCI_readCharNonBlocking(SCIA_BASE));
