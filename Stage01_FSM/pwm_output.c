@@ -33,24 +33,24 @@ void pwmOutputInit(void)
     EPWM_setGlobalLoadTrigger(EPWM1_BASE, EPWM_GL_LOAD_PULSE_CNTR_ZERO);
     EPWM_enableGlobalLoadOneShotMode(EPWM1_BASE);
     EPWM_enableGlobalLoad(EPWM1_BASE);
-    pwmOutputSetDuty(0U);
+    pwmOutputSetDutyPermille(0U);
     SysCtl_enablePeripheral(SYSCTL_PERIPH_CLK_TBCLKSYNC);
 }
 
-void pwmOutputSetDuty(uint16_t dutyPercent)
+void pwmOutputSetDutyPermille(uint16_t dutyPermille)
 {
     /* A compare beyond TBPRD suppresses that edge for the entire period. */
-    uint16_t rise = dutyPercent == 0U ? (uint16_t)PERIOD_TICKS : PULSE_START_TICK;
-    uint16_t fall = dutyPercent >= 100U ? (uint16_t)PERIOD_TICKS :
-                    (uint16_t)(PULSE_START_TICK + PERIOD_TICKS * dutyPercent / 100UL);
+    uint16_t rise = dutyPermille == 0U ? (uint16_t)PERIOD_TICKS : PULSE_START_TICK;
+    uint16_t fall = dutyPermille >= 1000U ? (uint16_t)PERIOD_TICKS :
+                    (uint16_t)(PULSE_START_TICK + PERIOD_TICKS * dutyPermille / 1000UL);
     EPWM_setCounterCompareValue(EPWM1_BASE, EPWM_COUNTER_COMPARE_A, rise);
     EPWM_setCounterCompareValue(EPWM1_BASE, EPWM_COUNTER_COMPARE_B, fall);
     EPWM_setGlobalLoadOneShotLatch(EPWM1_BASE);
 }
 
-void pwmOutputEnable(uint16_t dutyPercent)
+void pwmOutputEnable(uint16_t dutyPermille)
 {
-    pwmOutputSetDuty(dutyPercent);
+    pwmOutputSetDutyPermille(dutyPermille);
     GPIO_setPinConfig(GPIO_0_EPWM1A);
 }
 
@@ -58,5 +58,5 @@ void pwmOutputDisable(void)
 {
     /* The GPIO output latch stays low while the peripheral owns the pin. */
     GPIO_setPinConfig(GPIO_0_GPIO0);
-    pwmOutputSetDuty(0U);
+    pwmOutputSetDutyPermille(0U);
 }

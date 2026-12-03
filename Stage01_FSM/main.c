@@ -24,8 +24,9 @@ static ConfigField selectedField = FIELD_DUTY;
 static uint32_t runStartedMs;
 static uint32_t lastRunMs;
 static uint32_t lastPhaseMs;
-static uint16_t halfCycleMs;
-static bool lightOn;
+static uint16_t phase;
+static uint16_t phaseCount;
+static uint16_t stepMs;
 
 static void writeText(const char *text)
 {
@@ -92,19 +93,34 @@ static void initOutputs(void)
     pwmOutputInit();
 }
 
-static void serviceConstantProfile(void)
+static uint16_t phaseDutyPermille(void)
+{
+    /* Rounded samples of 500 * (1 - cos(2*pi*phase/100)); mirror the falling half. */
+    static const uint16_t breathingRise[] = {
+        0, 1, 4, 9, 16, 24, 35, 48, 62, 78, 95, 115, 136, 158, 181, 206, 232,
+        259, 287, 316, 345, 376, 406, 437, 469, 500, 531, 563, 594, 624, 655,
+        684, 713, 741, 768, 794, 819, 842, 864, 885, 905, 922, 938, 952,
+        965, 976, 984, 991, 996, 999, 1000
+    };
+    uint16_t ramp, level;
+    if (config.profile == PROFILE_CONSTANT)
+        return phase == 0U ? config.dutyPercent * 10U : 0U;
+
+    ramp = phase <= 50U ? phase : 100U - phase;
+    level = config.profile == PROFILE_TRIANGLE ? ramp * 20U : breathingRise[ramp];
+    /* C28x int is 16 bits. Widen before multiplying by the peak percentage. */
+    return (uint16_t)(((uint32_t)config.dutyPercent * level + 50U) / 100U);
+}
+
+static void serviceProfile(void)
 {
     const uint32_t elapsed = timebaseNowMs() - lastPhaseMs;
-    if (elapsed >= halfCycleMs)
+    if (elapsed >= stepMs)
     {
-        /* Keep the original phase even if a serial reply delays this update. */
-        const uint32_t halfCycles = elapsed / halfCycleMs;
-        lastPhaseMs += halfCycles * halfCycleMs;
-        if ((halfCycles & 1UL) != 0UL)
-        {
-            lightOn = !lightOn;
-            pwmOutputSetDuty(lightOn ? config.dutyPercent : 0U);
-        }
+        const uint32_t steps = elapsed / stepMs;
+        lastPhaseMs += steps * stepMs;
+        phase = (uint16_t)((phase + steps) % phaseCount);
+        pwmOutputSetDutyPermille(phaseDutyPermille());
     }
 }
 
@@ -149,15 +165,13 @@ static void enterState(State nextState)
 {
     if (nextState == STATE_RUN)
     {
-        static const uint16_t halfCyclesMs[] = {1000U, 500U, 250U};
+        static const uint16_t cycleMs[] = {2000U, 1000U, 500U};
         runStartedMs = timebaseNowMs();
-        if (config.profile == PROFILE_CONSTANT)
-        {
-            lastPhaseMs = runStartedMs;
-            halfCycleMs = halfCyclesMs[config.rate];
-            lightOn = true;
-            pwmOutputEnable(config.dutyPercent);
-        }
+        lastPhaseMs = runStartedMs;
+        phase = 0U;
+        phaseCount = config.profile == PROFILE_CONSTANT ? 2U : 100U;
+        stepMs = cycleMs[config.rate] / phaseCount;
+        pwmOutputEnable(phaseDutyPermille());
     }
     else if (state == STATE_RUN)
     {
@@ -232,14 +246,14 @@ void main(void)
     timebaseInit();
     EINT;
 
-    writeText("\r\nV3 | n: next state | ?: status | Config: p field, + value\r\n");
+    writeText("\r\nV4 | n: next state | ?: status | Config: p field, + value\r\n");
     enterState(STATE_IDLE);
 
     for (;;)
     {
-        if (state == STATE_RUN && config.profile == PROFILE_CONSTANT)
+        if (state == STATE_RUN)
         {
-            serviceConstantProfile();
+            serviceProfile();
         }
         if (SCI_getRxFIFOStatus(SCIA_BASE) != SCI_FIFO_RX0)
         {
