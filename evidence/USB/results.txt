@@ -1,0 +1,8 @@
+V6 CPU1_RAM, commit 37bab4c, firmware SHA-256 e60c796c1bb73dcbd798389a5bbc04021d676d8ab684962a597d6a0c359d7366
+Physical USB serial, COM12, 9600 8N1. Each loaded trial sent 12 consecutive ? bytes followed by n.
+Exit measured from the start of the stop bit of n on SCI-A RX to the falling edge of GPIO0.
+The two eCAP counters were aligned on four common SCI RX edges in each timing trial. Nominal 200 MHz.
+Constant / 100% / Slow, n alone, three latencies in ms: [0.196095, 0.185275, 0.18944]
+Constant / 100% / Slow, burst then n, three latencies in ms: [32.412545, 32.46674, 32.41469]
+Triangle / 75% / Fast, skipped updates across three loaded runs: 1, 0, 0
+All loaded trials reported 12 decoded queries. GPIO0 was low in Diagnostic in all nine trials.

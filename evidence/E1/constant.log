@@ -1,0 +1,36 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+C28xx_CPU1: GEL Output: 
+Memory Map Initialization Complete
+
+C28xx_CPU1: If erase/program (E/P) operation is being done on one core, the other core should not execute from shared-RAM (SR) as they are used for the E/P code. Also, CPU1 will be halted to determine SR ownership for the CPU which will run the Flash Plugin code, after which CPU1 will be set to run its application. User code execution from SR could commence after both flash banks are programmed.
+
+SCI CCR=7 CTL1=35 FFRX=8223
+case=0 config_state,profile,duty,rate=1,0,50,0
+case=0 duty=50 half_ms=1000 CAP=95188407,95238407,95288407,95338407 period_ticks=100000 high_ticks=50000 low_ticks=50000
+case=0 second_high_ticks=50000
+case=0 tail=295088407,295138407,294988407,295038407 next=495188407,495238407,495288407,495338407 bright_edge_span_ms=999.75 silent_gap_ms=1000.25
+final_high_ticks=50000,50000
+case=0 after_exit_gpio0=0 mux=GPIO
+case=1 config_state,profile,duty,rate=1,0,75,1
+case=1 duty=75 half_ms=500 CAP=717127223,717202223,717227223,717302223 period_ticks=100000 high_ticks=75000 low_ticks=25000
+case=1 second_high_ticks=75000
+case=1 after_exit_gpio0=0 mux=GPIO
+case=2 config_state,profile,duty,rate=1,0,100,2
+case=2 duty=100 half_ms=250 CAP=938067933,988067933,1038067933,1088067933 period_ticks=100000000 high_ticks=50000000 low_ticks=50000000
+case=2 before_exit_gpio0=1
+case=2 after_exit_gpio0=0 mux=GPIO
+case=3 config_state,profile,duty,rate=1,0,25,2
+case=3 duty=25 half_ms=250 CAP=1324662227,1324687227,1324762227,1324787227 period_ticks=100000 high_ticks=25000 low_ticks=75000
+case=3 second_high_ticks=25000
+case=3 after_exit_gpio0=0 mux=GPIO
+case=4 config_state,profile,duty,rate=1,0,100,1
+case=4 duty=100 half_ms=500 CAP=1632427795,1732327795,1832327795,1932327795 period_ticks=199900000 high_ticks=99900000 low_ticks=100000000
+case=4 before_exit_gpio0=1
+case=4 after_exit_gpio0=0 mux=GPIO
+case=5 config_state,profile,duty,rate=1,0,100,0
+case=5 duty=100 half_ms=1000 CAP=2250910095,2450810095,2650810095,2850810095 period_ticks=399900000 high_ticks=199900000 low_ticks=200000000
+case=5 before_exit_gpio0=1
+case=5 after_exit_gpio0=0 mux=GPIO
+PASS

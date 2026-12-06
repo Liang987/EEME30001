@@ -1,0 +1,6 @@
+idle1 n=400 min=4.999790 mean=5.000001 max=5.000360 ms; received=0; input_mean_Hz=0.000; skipped=0
+load1 n=400 min=4.999520 mean=5.000000 max=5.000350 ms; received=60; input_mean_Hz=19.999; skipped=0
+load2 n=400 min=4.999530 mean=5.000001 max=5.000350 ms; received=60; input_mean_Hz=19.998; skipped=0
+idle2 n=400 min=4.999780 mean=5.000000 max=5.000350 ms; received=0; input_mean_Hz=0.000; skipped=0
+idle n=800 min=4.999780 mean=5.000000 max=5.000360 ms; max_abs_us=0.360
+load n=800 min=4.999520 mean=5.000000 max=5.000350 ms; max_abs_us=0.480

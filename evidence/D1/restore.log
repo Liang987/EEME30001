@@ -1,0 +1,31 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+C28xx_CPU1: GEL Output: 
+Memory Map Initialization Complete
+
+C28xx_CPU1: If erase/program (E/P) operation is being done on one core, the other core should not execute from shared-RAM (SR) as they are used for the E/P code. Also, CPU1 will be halted to determine SR ownership for the CPU which will run the Flash Plugin code, after which CPU1 will be set to run its application. User code execution from SR could commence after both flash banks are programmed.
+
+SCI CCR=7 CTL1=35 FFRX=8223
+case=0 config_state,profile,duty,rate=1,0,50,0
+case=0 duty=50 half_ms=1000 CAP=102684681,102734681,102784681,102834681 period_ticks=100000 high_ticks=50000 low_ticks=50000
+case=0 second_high_ticks=50000
+case=0 tail=302484681,302534681,302384681,302434681 next=502584681,502634681,502684681,502734681 bright_edge_span_ms=999.25 silent_gap_ms=1000.25
+final_high_ticks=50000,50000
+case=0 tail_check=PASS
+case=0 after_exit_gpio0=0 mux=GPIO
+case=1 config_state,profile,duty,rate=1,0,50,0
+case=1 duty=50 half_ms=1000 CAP=679982265,680032265,680082265,680132265 period_ticks=100000 high_ticks=50000 low_ticks=50000
+case=1 second_high_ticks=50000
+case=1 tail=879782265,879832265,879682265,879732265 next=1079882265,1079932265,1079982265,1080032265 bright_edge_span_ms=999.25 silent_gap_ms=1000.25
+final_high_ticks=50000,50000
+case=1 tail_check=PASS
+case=1 after_exit_gpio0=0 mux=GPIO
+case=2 config_state,profile,duty,rate=1,0,50,0
+case=2 duty=50 half_ms=1000 CAP=1258292015,1258342015,1258392015,1258442015 period_ticks=100000 high_ticks=50000 low_ticks=50000
+case=2 second_high_ticks=50000
+case=2 tail=1458092015,1458142015,1457992015,1458042015 next=1658192015,1658242015,1658292015,1658342015 bright_edge_span_ms=999.25 silent_gap_ms=1000.25
+final_high_ticks=50000,50000
+case=2 tail_check=PASS
+case=2 after_exit_gpio0=0 mux=GPIO
+ACQUISITION_COMPLETE

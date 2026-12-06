@@ -1,0 +1,25 @@
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+C28xx_CPU1: GEL Output: 
+Memory Map Initialization Complete
+
+C28xx_CPU1: If erase/program (E/P) operation is being done on one core, the other core should not execute from shared-RAM (SR) as they are used for the E/P code. Also, CPU1 will be halted to determine SR ownership for the CPU which will run the Flash Plugin code, after which CPU1 will be set to run its application. User code execution from SR could commence after both flash banks are programmed.
+
+secmsel=1
+menu=1,1,75,1
+DMA id=triangle75medium status=256 dest=83536 frames=2250
+SAVED triangle75medium exit_gpio0=0 idle=0
+menu=1,2,75,1
+DMA id=breathing75medium status=256 dest=83536 frames=2250
+SAVED breathing75medium exit_gpio0=0 idle=0
+menu=1,1,25,2
+DMA id=triangle25fast status=256 dest=75536 frames=1250
+SAVED triangle25fast exit_gpio0=0 idle=0
+menu=1,2,50,0
+DMA id=breathing50slow status=256 dest=99536 frames=4250
+SAVED breathing50slow exit_gpio0=0 idle=0
+menu=1,1,100,2
+DMA id=triangle100fast status=256 dest=75536 frames=1250
+SAVED triangle100fast exit_gpio0=0 idle=0
+ACQUISITION_COMPLETE

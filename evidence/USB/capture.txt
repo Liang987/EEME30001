@@ -1,0 +1,27 @@
+C28xx_CPU1: GEL Output: 
+Memory Map Initialization Complete
+
+C28xx_CPU1: If erase/program (E/P) operation is being done on one core, the other core should not execute from shared-RAM (SR) as they are used for the E/P code. Also, CPU1 will be halted to determine SR ownership for the CPU which will run the Flash Plugin code, after which CPU1 will be set to run its application. User code execution from SR could commence after both flash banks are programmed.
+
+fade0 state,profile,duty,rate,queries,skipped,gpio0,mux=3,1,75,2,12,1,0,0
+fade1 state,profile,duty,rate,queries,skipped,gpio0,mux=3,1,75,2,12,0,0,0
+fade2 state,profile,duty,rate,queries,skipped,gpio0,mux=3,1,75,2,12,0,0,0
+base0 calibration1=14965454,14986288,15111290,15152958 calibration2=4819683,4840517,4965519,5007187 offset=10145771
+base0 state,profile,duty,rate,queries,skipped,gpio0,mux=3,0,100,0,0,0,0,0
+base0 gpio_rise_fall=55660477,68151609 sci_last_edges=57883284,57904118,57945786,57966619 stop_rise_to_gpio_fall_ticks=39219 latency_ms=0.196095
+burst0 calibration1=10227436,10248270,10373273,10414940 calibration2=2283165,2303999,2429002,2470669 offset=7944271
+burst0 state,profile,duty,rate,queries,skipped,gpio0,mux=3,0,100,0,12,0,0,0
+burst0 gpio_rise_fall=35155485,59565002 sci_last_edges=45054886,45075720,45117388,45138222 stop_rise_to_gpio_fall_ticks=6482509 latency_ms=32.412545
+base1 calibration1=13058300,13079134,13204137,13245804 calibration2=6727630,6748464,6873467,6915134 offset=6330670
+base1 state,profile,duty,rate,queries,skipped,gpio0,mux=3,0,100,0,0,0,0,0
+base1 gpio_rise_fall=38403167,50991975 sci_last_edges=44540915,44561749,44603416,44624250 stop_rise_to_gpio_fall_ticks=37055 latency_ms=0.185275
+burst1 calibration1=11744381,11765215,11890218,11931885 calibration2=5372493,5393327,5518330,5559997 offset=6371888
+burst1 state,profile,duty,rate,queries,skipped,gpio0,mux=3,0,100,0,12,0,0,0
+burst1 gpio_rise_fall=36560656,58155224 sci_last_edges=45206653,45227487,45269155,45289988 stop_rise_to_gpio_fall_ticks=6493348 latency_ms=32.46674
+base2 calibration1=8167973,8188806,8313809,8355477 calibration2=1936307,1957140,2082143,2123811 offset=6231666
+base2 state,profile,duty,rate,queries,skipped,gpio0,mux=3,0,100,0,0,0,0,0
+base2 gpio_rise_fall=33409538,45852475 sci_last_edges=39499586,39520420,39562087,39582921 stop_rise_to_gpio_fall_ticks=37888 latency_ms=0.18944
+burst2 calibration1=13172333,13193167,13318170,13359837 calibration2=6885706,6906540,7031543,7073210 offset=6286627
+burst2 state,profile,duty,rate,queries,skipped,gpio0,mux=3,0,100,0,12,0,0,0
+burst2 gpio_rise_fall=38589361,62968670 sci_last_edges=50115770,50136603,50178271,50199105 stop_rise_to_gpio_fall_ticks=6482938 latency_ms=32.41469
+PHYSICAL_COMPLETE
